@@ -231,7 +231,7 @@ struct RecordingsCheck {
         try check(proof == expectedProof,
                   "Empty recording LAN proof matches Android smsLanSession(key, central=true)")
         let framed = try RelayWire.frame(proof)
-        try check(framed.count == 29 && framed.prefix(4) == Data([0, 0, 0, 29]),
+        try check(framed.count == 29 && framed.prefix(4) == Data([0, 0, 0, 25]),
                   "Recording LAN proof is one length-prefixed Wire.frame")
         var receiver = try SecureLink(smsLanKey: key)
         let serverFrame = try hex("030000000000000000f2aff0c5cdf7bb00926ea3f50b862c86fe0cf3")

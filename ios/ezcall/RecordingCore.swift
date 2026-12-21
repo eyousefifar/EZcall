@@ -83,7 +83,7 @@ struct RecordingMeta: Codable, Identifiable, Hashable, Sendable {
             scalars.append(scalar)
             used += width
         }
-        return String(scalars)
+        return String(scalars.map { Character($0) })
     }
 
     static func fromWire(_ object: [String: Any]) -> RecordingMeta? {

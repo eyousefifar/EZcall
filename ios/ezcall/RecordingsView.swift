@@ -59,65 +59,9 @@ struct RecordingsView: View {
     }
 
     var body: some View {
-        let groups = self.groups
-        let rows = self.rows
         List {
-            Section {
-                if relay.recordingsLoading {
-                    HStack(spacing: 10) {
-                        ProgressView().controlSize(.small)
-                        Text("Loading recordings…").foregroundStyle(.secondary)
-                    }
-                }
-                if relay.status != .connected {
-                    Text("Connect to the Sending phone to load its recordings.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else if !relay.recordingSupported {
-                    Text("Update ezcall on the Sending phone to see its call recordings.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                if let error = relay.recordingsError {
-                    Text(error)
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
-                }
-                if let error = relay.recordingDownloadError,
-                   let failedID = relay.recordingDownloadErrorID,
-                   !rows.contains(where: { $0.id == failedID }) {
-                    Text(error)
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
-                }
-                if let error = player.playbackError {
-                    Text(error)
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
-                }
-            } footer: {
-                Text("Recordings from the linked Sender. Download them over the same Wi-Fi to keep an encrypted copy on this phone.")
-            }
-
-            if groups.isEmpty {
-                if !relay.recordingsLoading {
-                    Section {
-                        Text("No call recordings yet. Record a relayed call from the Sending phone, then refresh here.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } else {
-                ForEach(groups) { group in
-                    Section {
-                        ForEach(group.rows) { row in
-                            recordingRow(row)
-                        }
-                    } header: {
-                        Text(group.title)
-                    }
-                }
-            }
+            statusSection
+            recordingsSection
         }
         .listStyle(.insetGrouped)
         .navigationTitle("Call Recordings")
@@ -200,6 +144,71 @@ struct RecordingsView: View {
         }
     }
 
+    @ViewBuilder
+    private var statusSection: some View {
+        let rows = self.rows
+        Section {
+            if relay.recordingsLoading {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text("Loading recordings…").foregroundStyle(.secondary)
+                }
+            }
+            if relay.status != .connected {
+                Text("Connect to the Sending phone to load its recordings.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else if !relay.recordingSupported {
+                Text("Update ezcall on the Sending phone to see its call recordings.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            if let error = relay.recordingsError {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+            }
+            if let error = relay.recordingDownloadError,
+               let failedID = relay.recordingDownloadErrorID,
+               !rows.contains(where: { $0.id == failedID }) {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+            }
+            if let error = player.playbackError {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+            }
+        } footer: {
+            Text("Recordings from the linked Sender. Download them over the same Wi-Fi to keep an encrypted copy on this phone.")
+        }
+    }
+
+    @ViewBuilder
+    private var recordingsSection: some View {
+        let groups = self.groups
+        if groups.isEmpty {
+            if !relay.recordingsLoading {
+                Section {
+                    Text("No call recordings yet. Record a relayed call from the Sending phone, then refresh here.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            ForEach(groups) { group in
+                Section {
+                    ForEach(group.rows) { row in
+                        recordingRow(row)
+                    }
+                } header: {
+                    Text(group.title)
+                }
+            }
+        }
+    }
+
     private func recordingRow(_ row: RecordingRow) -> some View {
         let meta = row.meta
         let downloading = relay.recordingDownloadID == meta.id
@@ -257,7 +266,7 @@ struct RecordingsView: View {
             }
         }
         .padding(.vertical, 4)
-        .modifier(HistoryDeleteSwipe(action: row.downloaded ? (() -> Void) { pendingDelete = meta } : nil))
+        .modifier(HistoryDeleteSwipe(action: row.downloaded ? { pendingDelete = meta } : nil))
     }
 
     @ViewBuilder
