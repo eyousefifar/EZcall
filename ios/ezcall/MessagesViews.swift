@@ -793,35 +793,43 @@ struct ConversationView: View {
         let url = text.runs.count == 1 ? text.runs.first?.link : nil
         let webLink = url?.scheme?.lowercased() == "https" || url?.scheme?.lowercased() == "http"
         let shape = BubbleShape(received: row.received)
-        return Group {
-                if let (reaction, quoted) = unattachedReaction {
-                    HStack(spacing: 8) {
-                        reactionIcon(reaction, size: 18)
-                        Text(verbatim: quoted).foregroundStyle(.secondary)
-                    }
-                } else if webLink, let url {
-                    Link(destination: url) {
-                        HStack(spacing: 10) {
-                            Text(verbatim: row.body)
-                            Image(systemName: "safari.fill").accessibilityHidden(true)
-                        }
-                        .padding(.vertical, 6)
-                    }
-                    .foregroundStyle(.secondary)
-                } else {
-                    Text(text)
-                        .foregroundStyle(row.received ? Color.primary : Color.white)
-                        .tint(row.received ? Color.accentColor : Color.white)
-                }
+        let fill = row.received || webLink || unattachedReaction != nil
+            ? Color(uiColor: .systemGray5) : Color(uiColor: .systemGreen)
+        let speaker = row.received ? relay.name(for: address) : ezText("You")
+        let quotedBody = unattachedReaction.map { ezText($0.0.label) + ", " + $0.1 } ?? row.body
+        let accessibility = speaker + ", " + quotedBody
+        return messageBubbleContent(row: row, text: text, url: url, webLink: webLink,
+                                    unattachedReaction: unattachedReaction)
+            .frame(minWidth: 14)
+            .padding(.horizontal, 15)
+            .padding(.vertical, 9)
+            .background(shape.fill(fill))
+            .contentShape(.contextMenuPreview, shape)
+            .accessibilityLabel(accessibility)
+    }
+
+    @ViewBuilder
+    private func messageBubbleContent(row: Row, text: AttributedString, url: URL?, webLink: Bool,
+                                      unattachedReaction: (SMSReaction, String)?) -> some View {
+        if let (reaction, quoted) = unattachedReaction {
+            HStack(spacing: 8) {
+                reactionIcon(reaction, size: 18)
+                Text(verbatim: quoted).foregroundStyle(.secondary)
             }
-                .frame(minWidth: 14)
-                .padding(.horizontal, 15)
-                .padding(.vertical, 9)
-                .background(shape.fill(row.received || webLink || unattachedReaction != nil ?
-                                       Color(uiColor: .systemGray5) : Color(uiColor: .systemGreen)))
-                .contentShape(.contextMenuPreview, shape)
-                .accessibilityLabel((row.received ? relay.name(for: address) : ezText("You")) + ", " +
-                                    (unattachedReaction.map { ezText($0.0.label) + ", " + $0.1 } ?? row.body))
+        } else if webLink, let url {
+            Link(destination: url) {
+                HStack(spacing: 10) {
+                    Text(verbatim: row.body)
+                    Image(systemName: "safari.fill").accessibilityHidden(true)
+                }
+                .padding(.vertical, 6)
+            }
+            .foregroundStyle(.secondary)
+        } else {
+            Text(text)
+                .foregroundStyle(row.received ? Color.primary : Color.white)
+                .tint(row.received ? Color.accentColor : Color.white)
+        }
     }
 
     private func bubbleRow(_ row: Row) -> some View {
